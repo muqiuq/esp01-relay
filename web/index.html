@@ -1,0 +1,391 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="dark">
+<title>ESP-01 Relay</title>
+<style>
+:root{--bg:#0b0f14;--p:#121821;--p2:#1a2230;--b:#263243;--t:#d7dde5;--m:#7f8c9c;--a:#39d98a;--a2:#5cc8ff;--w:#f0b429;--e:#ff6b6b;--mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--t);font:15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;padding-bottom:70px}
+header{display:flex;flex-wrap:wrap;align-items:center;gap:4px 12px;padding:10px 14px;background:var(--p)}
+header h1{margin:0;font:600 17px var(--mono);color:var(--a)}
+header h1::before{content:"> ";color:var(--m)}
+#hid{color:var(--m);font:13px var(--mono)}
+.badges{display:flex;flex-wrap:wrap;gap:5px;margin-left:auto}
+.bd{font:12px var(--mono);padding:2px 8px;border:1px solid var(--b);border-radius:20px;color:var(--m)}
+.bd.ok{color:var(--a);border-color:#1f5d40}.bd.w{color:var(--w);border-color:#6b5310}.bd.e{color:var(--e);border-color:#6d2525}
+nav{display:flex;gap:2px;overflow-x:auto;padding:0 8px;background:var(--p);border-bottom:1px solid var(--b);position:sticky;top:0;z-index:5}
+nav button{background:none;border:0;border-bottom:2px solid transparent;border-radius:0;color:var(--m);padding:10px 11px;font:14px var(--mono)}
+nav button.on{color:var(--t);border-bottom-color:var(--a)}
+main{max-width:1100px;margin:0 auto;padding:14px}
+main>section{display:none}main>section.on{display:block}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:12px;margin-bottom:12px}
+.card{background:var(--p);border:1px solid var(--b);border-radius:8px;padding:12px 14px;min-width:0}
+.card.full{grid-column:1/-1}
+h2{font:600 13px var(--mono);margin:0 0 10px;color:var(--a2);text-transform:uppercase;letter-spacing:.06em}
+h2::before{content:"// ";color:var(--m)}
+h3{font:600 12px var(--mono);color:var(--m);margin:14px 0 6px;text-transform:uppercase}
+.muted{color:var(--m)}.small{font-size:12px}
+.warn{color:var(--w);border:1px solid #6b5310;border-radius:6px;padding:6px 9px;font-size:14px}
+.err{color:var(--e)}.err:empty{display:none}
+.bad{border-color:var(--e)!important}
+.tbl{border-collapse:collapse;width:100%;font-size:13px}
+.tbl th,.tbl td{text-align:left;padding:4px 6px;border-bottom:1px solid var(--b);vertical-align:top}
+.tbl td:first-child{font-family:var(--mono)}.tbl th{color:var(--m);font-weight:500}
+.ovx{overflow-x:auto}
+button{font:inherit;font-size:14px;color:var(--t);background:var(--p2);border:1px solid var(--b);border-radius:6px;padding:7px 12px;cursor:pointer}
+button:hover{border-color:var(--m)}
+button.pri{background:#143826;border-color:#2b7a52;color:#c4f7dc}
+button.del{color:var(--e)}
+button:disabled{opacity:.45}
+input,select{width:100%;background:#080b10;color:var(--t);border:1px solid var(--b);border-radius:6px;padding:7px 9px;font:14px var(--mono)}
+input:focus,select:focus{outline:1px solid var(--a);border-color:var(--a)}
+input[type=checkbox]{width:18px;height:18px;margin:2px 0 0;accent-color:var(--a);flex:none}
+.f{display:block;margin:0 0 10px;min-width:0}
+.f>span{display:block;font-size:12px;color:var(--m);margin-bottom:3px}
+.f.chk{display:flex;gap:8px;align-items:center}.f.chk>span{font-size:14px;color:var(--t);margin:0}
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:0 12px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:12px}
+.srcs{display:flex;flex-wrap:wrap;gap:4px 12px;margin-bottom:10px}.srcs .f{margin:0}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:3px 12px;margin:0;font-size:14px}
+.kv dt{color:var(--m)}.kv dd{margin:0;font-family:var(--mono);overflow-wrap:anywhere}
+.sw{font:600 22px var(--mono);width:100%;padding:16px;margin-bottom:10px}
+.sw.on{background:#143826;border-color:#39d98a;color:#c4f7dc}
+.pl{display:grid;grid-template-columns:1fr 90px;gap:8px;margin-bottom:8px}
+.st{font:12px var(--mono);color:var(--e)}.st.ok{color:var(--a)}.st.w{color:var(--w)}.st.r{color:var(--a2)}.st.m{color:var(--m)}
+.nets button{font-size:12px;padding:3px 8px}
+progress{width:100%}
+#savebar{position:fixed;left:0;right:0;bottom:0;display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:flex-end;padding:10px 16px;background:#1d2a1f;border-top:1px solid #2b7a52;z-index:10}
+#savebar>span{margin-right:auto;color:#c4f7dc;font-family:var(--mono)}
+#toast{position:fixed;right:16px;bottom:80px;max-width:calc(100% - 32px);padding:10px 14px;border-radius:8px;background:var(--p2);border:1px solid var(--b);font-family:var(--mono);opacity:0;transition:opacity .3s;pointer-events:none;z-index:20}
+#toast.show{opacity:1}#toast.err{border-color:#6d2525;color:#ffd0d0}
+@media(max-width:600px){.g2{grid-template-columns:1fr}main{padding:10px 8px}}
+</style>
+</head>
+<body>
+<header><h1>ESP-01 Relay</h1><span id="hid"></span><div class="badges"><span id="bWifi" class="bd">wifi</span><span id="bMqtt" class="bd" hidden></span><span id="bPnmt" class="bd" hidden></span></div></header>
+<nav id="nav"></nav>
+<main>
+<section id="s-status"><div class="cards" id="relayCards"></div><div class="cards" id="statusCards"><div class="card muted">Loading...</div></div></section>
+
+<section id="s-relays">
+  <div class="cards">
+    <div class="card">
+      <h2>Board</h2>
+      <label class="f"><span>Driver</span><select data-k="relay.driver" data-after="hwUi"><option value="gpio">GPIO (ESP-01S relay v1.0, DIY)</option><option value="lctech">LC-Tech serial (1/2/4-relay boards)</option></select></label>
+      <div class="g2">
+        <label class="f"><span>Relays</span><select data-k="relay.count" data-num data-after="hwUi"><option>1</option><option>2</option><option>3</option><option>4</option></select></label>
+        <label class="f" id="baudF"><span>Baud rate</span><select data-k="relay.baud" data-num><option>115200</option><option>9600</option></select></label>
+      </div>
+      <label class="f chk" id="lowF"><input type="checkbox" data-k="relay.activeLow"><span>Active low (relay on = GPIO low)</span></label>
+      <p class="warn" id="hwWarn" hidden></p>
+      <p class="muted small">ESP-01S relay v1.0: GPIO, 1 relay on GPIO0, active low. LC-Tech 2/4-relay boards: LC-Tech serial, frames A0 0n 0s sum on TX; the baud rate depends on the board (try 115200, then 9600). Board settings take effect after an automatic restart.</p>
+    </div>
+    <div class="card">
+      <h2>Failsafe</h2>
+      <label class="f"><span>When MQTT and PNMT are unreachable</span><select data-k="relay.failsafe"><option value="none">do nothing</option><option value="off">switch all relays off</option><option value="on">switch all relays on</option></select></label>
+      <label class="f"><span>after (minutes)</span><input type="number" min="1" max="1440" data-k="relay.failsafeMinutes"></label>
+      <p class="muted small">Applied once per outage; local switching still works. Without MQTT and PNMT configured the failsafe never triggers.</p>
+    </div>
+  </div>
+  <div class="cards" id="chanCards"></div>
+  <div class="cards">
+    <div class="card">
+      <h2>Button</h2>
+      <label class="f chk"><input type="checkbox" data-k="button.enabled"><span>Button wired (to GND)</span></label>
+      <div class="g2">
+        <label class="f"><span>GPIO</span><select data-k="button.pin" data-num><option value="3">3 (RX)</option><option value="0">0</option><option value="2">2</option></select></label>
+        <label class="f"><span>Switches relay</span><select data-k="button.relay" data-num><option>1</option><option>2</option><option>3</option><option>4</option></select></label>
+      </div>
+      <label class="f"><span>Short press</span><select data-k="button.action"><option value="toggle">toggle</option><option value="pulse">pulse</option><option value="none">nothing</option></select></label>
+      <p class="muted small">Hold 10 s: setup AP for 5 min. On GPIO3 the serial CLI can no longer read input.</p>
+    </div>
+    <div class="card">
+      <h2>Status LED</h2>
+      <label class="f chk"><input type="checkbox" data-k="led.enabled"><span>LED present</span></label>
+      <div class="g2">
+        <label class="f"><span>GPIO</span><select data-k="led.pin" data-num><option value="2">2 (ESP-01S)</option><option value="1">1 (TX, old ESP-01)</option></select></label>
+        <label class="f"><span>When ready</span><select data-k="led.mode"><option value="relay">shows relay 1</option><option value="off">off</option></select></label>
+      </div>
+      <label class="f chk"><input type="checkbox" data-k="led.activeLow"><span>Active low</span></label>
+    </div>
+  </div>
+</section>
+
+<section id="s-network">
+  <div class="cards">
+    <div class="card">
+      <h2>WiFi</h2>
+      <label class="f"><span>SSID</span><div class="row" style="margin:0;flex-wrap:nowrap"><input data-k="wifi.ssid" maxlength="32"><button id="scan">Scan</button></div></label>
+      <div class="row nets" id="nets"></div>
+      <label class="f"><span>Password (******** = keep)</span><input type="password" data-k="wifi.password" maxlength="64" autocomplete="new-password"></label>
+      <label class="f"><span>Hostname</span><input data-k="wifi.hostname" maxlength="32"></label>
+      <label class="f"><span>Open the setup AP when not connected for (min)</span><input type="number" min="1" max="1440" data-k="wifi.setupApAfterMinutes"></label>
+      <div class="g2">
+        <label class="f chk"><input type="checkbox" data-k="wifi.rebootOnLoss"><span>Reboot when WiFi is lost</span></label>
+        <label class="f"><span>after (min)</span><input type="number" min="1" max="1440" data-k="wifi.rebootAfterMinutes"></label>
+      </div>
+      <h3>Setup access point</h3>
+      <div id="apInfo" class="muted"></div>
+      <p class="muted small">Opens without WiFi, after 4 quick power cycles (each within 10 s), by holding the button 10 s, or from the System tab.</p>
+    </div>
+    <div class="card">
+      <h2>MQTT</h2>
+      <label class="f chk"><input type="checkbox" data-k="mqtt.enabled"><span>Enabled</span></label>
+      <div class="g2">
+        <label class="f"><span>Broker host</span><input data-k="mqtt.host" maxlength="64"></label>
+        <label class="f"><span>Port</span><input type="number" min="1" max="65535" data-k="mqtt.port"></label>
+        <label class="f"><span>User</span><input data-k="mqtt.user" maxlength="64" autocomplete="off"></label>
+        <label class="f"><span>Password</span><input type="password" data-k="mqtt.password" maxlength="64" autocomplete="new-password"></label>
+      </div>
+      <label class="f"><span>Base topic</span><input data-k="mqtt.baseTopic" maxlength="64"></label>
+      <label class="f chk"><input type="checkbox" data-k="mqtt.publishState" data-after="mqttUi"><span>Publish state &lt;base&gt;/relay/&lt;n&gt;/state (retained)</span></label>
+      <p class="warn" id="optWarn" hidden>Without state reports Home Assistant shows the switches in optimistic mode.</p>
+      <label class="f chk"><input type="checkbox" data-k="mqtt.publishEvents"><span>Publish events &lt;base&gt;/relay/&lt;n&gt;/event</span></label>
+      <div class="srcs" data-src="mqtt.eventSources"></div>
+      <label class="f chk"><input type="checkbox" data-k="mqtt.discovery"><span>Home Assistant discovery</span></label>
+      <label class="f"><span>Discovery prefix</span><input data-k="mqtt.discoveryPrefix" maxlength="32"></label>
+      <p class="muted small" id="mqttHelp"></p>
+    </div>
+    <div class="card">
+      <h2>PNMT</h2>
+      <label class="f chk"><input type="checkbox" data-k="pnmt.enabled" data-after="pnmtUi"><span>Enabled</span></label>
+      <div class="g2">
+        <label class="f"><span>Server host</span><input data-k="pnmt.host" maxlength="64" data-after="pnmtUi"></label>
+        <label class="f"><span>Port</span><input type="number" min="1" max="65535" data-k="pnmt.port"></label>
+        <label class="f"><span>Device ID</span><input type="number" min="1" max="4294967295" data-k="pnmt.deviceId" data-after="pnmtUi"></label>
+        <label class="f"><span>Suite</span><select data-k="pnmt.suite" data-after="pnmtUi"><option value="hmac-sha1-64">HMAC-SHA1/64</option><option value="none">NONE (no authentication)</option></select></label>
+      </div>
+      <p class="warn" id="pnmtNone">NONE is unauthenticated: anyone who can spoof the server address can switch the relays. Use it only on a trusted network, or turn off "Allow commands".</p>
+      <label class="f" id="pnmtKeyF"><span>Key (32 hex characters, ******** = keep)</span><input id="pnmtKey" data-k="pnmt.key" maxlength="32" autocomplete="off" spellcheck="false" data-after="pnmtUi"></label>
+      <div class="g2">
+        <label class="f"><span>Heartbeat every (s)</span><input type="number" min="10" max="3600" data-k="pnmt.heartbeatSeconds"></label>
+        <label class="f"><span>Response timeout (ms)</span><input type="number" min="200" max="10000" step="100" data-k="pnmt.responseTimeoutMs"></label>
+      </div>
+      <label class="f chk"><input type="checkbox" data-k="pnmt.requestAck"><span>Request an ACK for heartbeats</span></label>
+      <label class="f chk"><input type="checkbox" data-k="pnmt.allowCommands"><span>Allow commands</span></label>
+      <h3>Events on relay changes</h3>
+      <label class="f chk"><input type="checkbox" data-k="pnmt.events"><span>Send an EVENT on every change</span></label>
+      <div class="g2">
+        <label class="f"><span>Channel of relay 1 (relay n: +n-1)</span><input type="number" min="0" max="252" data-k="pnmt.eventChannel"></label>
+        <label class="f"><span>Message</span><input data-k="pnmt.eventMessage" maxlength="64"></label>
+        <label class="f"><span>Code "on"</span><input type="number" min="0" max="65535" data-k="pnmt.codeOn"></label>
+        <label class="f"><span>Code "off"</span><input type="number" min="0" max="65535" data-k="pnmt.codeOff"></label>
+      </div>
+      <div class="srcs" data-src="pnmt.eventSources"></div>
+      <div class="g2">
+        <label class="f"><span>First retry after (s)</span><input type="number" min="1" max="3600" data-k="pnmt.eventRetryBaseSeconds"></label>
+        <label class="f"><span>Max. retry interval (s)</span><input type="number" min="1" max="3600" data-k="pnmt.eventRetryMaxSeconds"></label>
+        <label class="f"><span>Give up after (min, 0 = never)</span><input type="number" min="0" max="1440" data-k="pnmt.eventRetryMinutes"></label>
+      </div>
+      <p class="muted small">Placeholders: {state} {source} {relay} {name} {device} {id} {ip} {rssi} {uptime} {count}. A newer change replaces an undelivered EVENT of the same relay.</p>
+      <p class="err" id="pnmtErr"></p>
+      <h3>Status</h3>
+      <div id="pnmtSt" class="muted"></div>
+      <div class="row" style="margin-top:10px"><button id="pnmtHb">Send heartbeat now</button><button class="del" id="pnmtRc">Reset counter</button></div>
+    </div>
+    <div class="card" id="hbCard" hidden>
+      <h2>HTTP heartbeat</h2>
+      <label class="f"><span>URL (empty = off; expects {"success": true})</span><input data-k="health.httpHeartbeatUrl" maxlength="128" placeholder="http://"></label>
+      <label class="f"><span>Every (s)</span><input type="number" min="10" max="3600" data-k="health.httpHeartbeatSeconds"></label>
+    </div>
+    <div class="card">
+      <h2>Health</h2>
+      <label class="f"><span>Reboot when all health checks fail for (min, 0 = never)</span><input type="number" min="0" max="1440" data-k="health.rebootAfterMinutes"></label>
+      <p class="muted small">Health checks: MQTT connection, PNMT heartbeat and the HTTP heartbeat (each only when enabled).</p>
+    </div>
+    <div class="card full">
+      <h2>Commands (MQTT &lt;base&gt;/cmd/&lt;path&gt;, PNMT "&lt;path&gt; &lt;arg&gt;", CLI "cmd &lt;path&gt; &lt;arg&gt;")</h2>
+      <div class="ovx"><table class="tbl"><tr><th>PNMT / CLI path</th><th>MQTT topic</th><th>Result</th></tr>
+      <tr><td>cmd/relay[/n] on|off|toggle</td><td>&lt;base&gt;/relay/n/set</td><td>ON / OFF</td></tr>
+      <tr><td>cmd/pulse[/n] [seconds]</td><td>&lt;base&gt;/relay/n/pulse</td><td>OK</td></tr>
+      <tr><td>cmd/identify [seconds]</td><td>&lt;base&gt;/cmd/identify</td><td>OK, LED blinks fast</td></tr>
+      <tr><td>cmd/setup-ap</td><td>&lt;base&gt;/cmd/setup-ap</td><td>OK, setup AP for 5 min</td></tr>
+      <tr><td>cmd/reboot</td><td>&lt;base&gt;/cmd/reboot</td><td>OK, then restart</td></tr>
+      <tr><td>get/state</td><td>&lt;base&gt;/cmd/get/state</td><td>JSON: relays</td></tr>
+      <tr><td>get/info</td><td>&lt;base&gt;/cmd/get/info</td><td>JSON: version, uptime, ip, rssi, heap, mqtt, pnmt</td></tr>
+      <tr><td>ping</td><td>&lt;base&gt;/cmd/ping</td><td>pong</td></tr></table></div>
+      <p class="muted small">Without /n: relay 1. MQTT results go to &lt;base&gt;/result. HTTP: POST /api/relay?relay=n&amp;state=on|off|toggle or &amp;pulse=s. PNMT STATUS: 0 OK, 1 unknown, 2 invalid argument, 3 failed, 128 commands disabled.</p>
+    </div>
+  </div>
+</section>
+
+<section id="s-system">
+  <div class="cards">
+    <div class="card">
+      <h2>Device</h2>
+      <div class="row"><button id="identBtn">Identify (blink LED)</button><button id="apBtn">Open setup AP</button></div>
+      <div class="row"><button id="rebootBtn">Reboot</button><button class="del" id="resetBtn">Factory reset</button></div>
+    </div>
+    <div class="card">
+      <h2>Web interface</h2>
+      <label class="f"><span>Password (user "admin", empty = no login)</span><input type="password" data-k="web.password" maxlength="64" autocomplete="new-password"></label>
+    </div>
+    <div class="card">
+      <h2>Firmware update</h2>
+      <p class="muted" id="fwInfo"></p>
+      <label class="f"><span>firmware.bin</span><input type="file" id="otaFile" accept=".bin"></label>
+      <progress id="otaProg" value="0" max="100" hidden></progress>
+      <div class="row"><button class="pri" id="otaBtn" disabled>Upload &amp; install</button></div>
+    </div>
+    <div class="card">
+      <h2>Configuration</h2>
+      <div class="row"><button id="exportBtn">Export</button><input type="file" id="importFile" accept=".json" style="width:auto"></div>
+      <p class="muted small">Exports mask passwords and keys; importing keeps the current secrets for masked fields.</p>
+    </div>
+  </div>
+</section>
+</main>
+<div id="savebar" hidden><span>Unsaved changes <b class="err" id="saveErr"></b></span><button id="discard">Discard</button><button class="pri" id="save">Save &amp; apply</button></div>
+<div id="toast"></div>
+
+<script>
+"use strict";
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+function h(tag,attrs,...kids){const e=document.createElement(tag);for(const[k,v]of Object.entries(attrs||{})){if(k==='on')for(const[ev,fn]of Object.entries(v))e.addEventListener(ev,fn);else if(k in e)e[k]=v;else e.setAttribute(k,v)}for(const c of kids.flat())if(c!=null)e.append(c instanceof Node?c:String(c));return e}
+function toast(msg,err){const t=$('#toast');t.textContent=msg;t.className='show'+(err?' err':'');clearTimeout(t._t);t._t=setTimeout(()=>t.className='',err?5000:3000)}
+async function api(path,opts){const r=await fetch(path,opts);const ct=r.headers.get('content-type')||'';const b=ct.includes('json')?await r.json():await r.text();
+  if(!r.ok){const e=new Error(b&&b.error||r.statusText||'HTTP '+r.status);e.field=b&&b.field;throw e}return b}
+const post=p=>api(p,{method:'POST'});
+const put=body=>api('/api/config',{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
+const clone=o=>JSON.parse(JSON.stringify(o));
+const get=(o,p)=>p.split('.').reduce((a,k)=>a==null?a:a[k],o);
+function set(o,p,v){const ks=p.split('.'),last=ks.pop();ks.reduce((a,k)=>a[k]??(a[k]={}),o)[last]=v}
+const act=(fn,msg)=>async()=>{try{await fn();if(msg)toast(msg)}catch(e){toast(e.message,1)}};
+
+const TABS=[['status','Status'],['relays','Relays'],['network','Network'],['system','System']];
+const SRCS=['web','api','mqtt','pnmt','button','cli','boot','timer','failsafe'];
+let cfg=null,saved=null,dirty=false,status=null,tab='status';
+
+function markDirty(){dirty=true;$('#savebar').hidden=false}
+function clearDirty(){dirty=false;$('#savebar').hidden=true;$('#saveErr').textContent=''}
+window.addEventListener('beforeunload',e=>{if(dirty){e.preventDefault();e.returnValue=''}});
+
+function readEl(el){if(el.type==='checkbox')return el.checked;if(el.type==='number'||'num'in el.dataset)return Number(el.value);return el.value}
+function writeEl(el,v){if(el.type==='checkbox')el.checked=!!v;else el.value=v??''}
+const AFTER={pnmtUi:()=>pnmtUi(),hwUi:()=>{hwUi();renderChannels()},mqttUi:()=>mqttUi()};
+function bindAll(){
+  $$('[data-k]').forEach(el=>{writeEl(el,get(cfg,el.dataset.k));el.classList.remove('bad');
+    el.oninput=el.onchange=()=>{set(cfg,el.dataset.k,readEl(el));el.classList.remove('bad');markDirty();if(el.dataset.after)AFTER[el.dataset.after]()}});
+  $$('[data-src]').forEach(d=>{const k=d.dataset.src;d.replaceChildren(h('span',{className:'muted small'},'from:'),...SRCS.map(s=>{const c=h('input',{type:'checkbox',checked:get(cfg,k).includes(s)});
+    c.onchange=()=>{set(cfg,k,SRCS.filter((x,i)=>d.querySelectorAll('input')[i].checked));markDirty()};return h('label',{className:'f chk'},c,h('span',{className:'small'},s))}))});
+}
+
+// ---------- tabs ----------
+function showTab(id){tab=id;$$('nav button').forEach(b=>b.classList.toggle('on',b.dataset.t===id));$$('main>section').forEach(s=>s.classList.toggle('on',s.id==='s-'+id));history.replaceState(null,'','#'+id);if(id==='status')loadStatus()}
+
+// ---------- status ----------
+function fmtBytes(b){return(b/1024).toFixed(0)+' KB'}
+function fmtUp(s){const d=Math.floor(s/86400),hh=Math.floor(s/3600)%24,m=Math.floor(s/60)%60;return(d?d+'d ':'')+(d||hh?hh+'h ':'')+(d||hh||m?m+'m ':'')+(s%60)+'s'}
+const fmtAgo=s=>s==null||s<0?'never':fmtUp(s)+' ago';
+function kv(pairs){return h('dl',{className:'kv'},pairs.filter(p=>p[1]!==undefined&&p[1]!==null&&p[1]!=='').flatMap(([k,v])=>[h('dt',{},k),h('dd',{},v)]))}
+function card(title,...kids){return h('div',{className:'card'},h('h2',{},title),...kids)}
+const SC={ok:'ok',connected:'ok',on:'ok',starting:'r',connecting:'w',retrying:'w',waiting_wifi:'w',access_point:'w',disabled:'m',off:'m',idle:'m'};
+const st=s=>h('span',{className:'st '+(SC[s]||'')},s);
+function badge(sel,label,state,hide){const b=$(sel);b.hidden=!!hide;b.textContent=label+' '+String(state).replace('_',' ');b.className='bd '+({ok:'ok',r:'w',w:'w',m:''}[SC[state]]??'e')}
+function pnmtKv(p){if(p.state==='disabled')return h('p',{className:'muted'},'Disabled.');
+  return h('div',{},kv([['State',st(p.state)],['Server',p.serverIp],['Last answer',fmtAgo(p.lastAnswerAgo)],['Frame counter',p.fcnt],['Sent / answered',p.sent+' / '+p.answered],['Timeouts / rejected',p.timeouts+' / '+p.rejected],['Commands run',p.commands],
+    ['Last command',p.lastCommand?'#'+p.lastCommandId+' '+p.lastCommand+' -> '+p.lastStatus:''],['Last reject',p.lastReject],
+    ['Pending events',(p.events||[]).map(e=>'ch '+e.channel+' code '+e.code+' '+e.state+' ('+e.attempts+' tries'+(e.nextRetryIn>=0?', next '+e.nextRetryIn+' s':'')+')').join('; ')]]))}
+async function relay(n,q){try{status.relay=await post('/api/relay?src=web&relay='+n+'&'+q);renderRelays()}catch(e){toast(e.message,1)}}
+function renderRelays(){
+  $('#relayCards').replaceChildren(...status.relay.relays.map(r=>{const ps=h('input',{type:'number',min:1,max:3600,value:(cfg&&cfg.relay.channels[r.relay-1].pulseSeconds)||1});
+    return h('div',{className:'card'},h('h2',{},r.relay+' · '+r.name),
+      h('button',{className:'sw'+(r.state==='on'?' on':''),on:{click:()=>relay(r.relay,'state=toggle')}},r.state.toUpperCase()),
+      h('div',{className:'pl'},h('button',{on:{click:()=>relay(r.relay,'pulse='+ps.value)}},'Pulse (s)'),ps),
+      kv([['Last change',r.source+', '+fmtAgo(r.ago)],['Off in',r.offIn?r.offIn+' s'+(r.pulse?' (pulse)':''):''],['Switches',r.switches],['On time',fmtUp(r.onSeconds)],['Failsafe',r.failsafe?'active':'']]))}))}
+async function loadStatus(){
+  try{status=await api('/api/status')}catch(e){$('#bWifi').className='bd e';$('#bWifi').textContent='offline';return}
+  const s=status,d=s.device,w=s.wifi,m=s.mqtt,p=s.pnmt,hb=s.heartbeat;
+  $('#hid').textContent='v'+d.firmware+' · '+d.hostname+' · '+(w.state==='access_point'?'AP '+w.apSsid:w.ip);
+  badge('#bWifi','wifi',w.state);badge('#bMqtt','mqtt',m.state,!m.enabled);badge('#bPnmt','pnmt',p.state,p.state==='disabled');
+  $('#pnmtSt').replaceChildren(pnmtKv(p));$('#hbCard').hidden=!hb.available;
+  $('#apInfo').replaceChildren(kv([['SSID',w.apSsid],['Password',w.apPassword],['Active',w.apActive?'yes, '+w.apClients+' client(s)':'no']]));
+  $('#fwInfo').textContent='Running '+d.firmware+' (built '+d.build+'), '+fmtBytes(d.sketchSize)+', '+fmtBytes(d.sketchFree)+' free for updates.';
+  $('#mqttHelp').textContent='Relays: '+m.baseTopic+'/relay/<n>/set|pulse|state; commands on '+m.baseTopic+'/cmd/...';
+  renderRelays();
+  $('#statusCards').replaceChildren(
+    card('Device',kv([['Hostname',d.hostname],['ID',d.id],['Firmware',d.firmware],['Uptime',fmtUp(d.uptime)],['Reset reason',d.resetReason],['LED',s.led],['Serial',d.serial],
+      ['Heap',fmtBytes(d.heapFree)+' free, largest block '+fmtBytes(d.heapMaxBlock)],['Flash',fmtBytes(d.flash)+', sketch '+fmtBytes(d.sketchSize)],['Filesystem',d.fsTotal?fmtBytes(d.fsUsed)+' / '+fmtBytes(d.fsTotal):'']])),
+    card('WiFi',kv([['State',st(w.state)],['SSID',w.ssid],['RSSI',w.state==='connected'?w.rssi+' dBm':''],['IP',w.ip],['Gateway',w.gateway],['MAC',w.mac],['Setup AP',w.apActive?w.apSsid+' ('+w.apClients+' clients)':'']])),
+    card('MQTT',m.enabled?kv([['State',st(m.state)],['Broker',m.host],['Base topic',m.baseTopic]]):h('p',{className:'muted'},'Disabled.')),
+    card('PNMT',pnmtKv(p)),
+    hb.available?card('HTTP heartbeat',hb.enabled?kv([['State',st(hb.ok?'ok':'failing')],['Failures',hb.fails],['Last check',fmtAgo(hb.lastAgo)],['Last error',hb.lastError]]):h('p',{className:'muted'},'Disabled.')):null);
+}
+
+// ---------- relays ----------
+function hwUi(){if(!cfg)return;const r=cfg.relay,g=r.driver==='gpio';$('#baudF').hidden=g;$('#lowF').hidden=!g;
+  const w=$('#hwWarn');w.textContent=g&&r.count>2?'The GPIO driver supports 2 relays (GPIO0, GPIO2).':g&&r.count>1&&cfg.led.enabled&&cfg.led.pin===2?'Relay 2 uses GPIO2: disable the LED or move it to GPIO1.':'';w.hidden=!w.textContent}
+function renderChannels(){const r=cfg.relay,g=r.driver==='gpio';
+  $('#chanCards').replaceChildren(...r.channels.slice(0,r.count).map((c,i)=>{const k='relay.channels.'+i+'.';
+    const sel=(f,opts)=>h('select',{'data-k':k+f},opts.map(([v,l])=>h('option',{value:v},l)));
+    const num=(f,mn,mx)=>h('input',{type:'number',min:mn,max:mx,'data-k':k+f});
+    const f=(l,e)=>h('label',{className:'f'},h('span',{},l),e);
+    return h('div',{className:'card'},h('h2',{},'Relay '+(i+1)),f('Name',h('input',{maxLength:24,'data-k':k+'name'})),
+      g?f('GPIO',h('select',{'data-k':k+'pin','data-num':''},[0,2].map(p=>h('option',{value:p},p)))):h('p',{className:'muted small'},'LC-Tech channel '+(i+1)),
+      h('div',{className:'g2'},f('After power-on',sel('powerOn',[['off','off'],['on','on'],['last','last state']])),f('Pulse default (s)',num('pulseSeconds',1,3600)),
+        f('Auto-off after (s, 0 = never)',num('autoOffSeconds',0,604800)),f('Max. on-time (min, 0 = off)',num('maxOnMinutes',0,10080))))}));
+  bindAll()}
+
+// ---------- network ----------
+const KEYRE=/^([0-9a-fA-F]{32}|\*{8}|)$/;
+function pnmtUi(){if(!cfg)return;const p=cfg.pnmt;$('#pnmtNone').hidden=p.suite!=='none';$('#pnmtKeyF').hidden=p.suite==='none';$('#pnmtKey').classList.toggle('bad',!KEYRE.test(p.key||''));$('#pnmtErr').textContent=pnmtProblem()}
+function pnmtProblem(){const p=cfg.pnmt;
+  if(!KEYRE.test(p.key||''))return'PNMT key must be exactly 32 hex characters.';
+  if(!p.enabled)return'';if(!p.host)return'PNMT server host is missing.';
+  if(!(p.deviceId>=1))return'PNMT device ID must be at least 1.';if(p.suite!=='none'&&!p.key)return'HMAC-SHA1/64 needs a key.';return''}
+function mqttUi(){if(cfg)$('#optWarn').hidden=cfg.mqtt.publishState}
+async function scan(e){e.preventDefault();const b=$('#scan');b.disabled=true;b.textContent='...';
+  try{let r=await api('/api/wifi/scan?start=1');for(let i=0;r.running&&i<20;i++){await new Promise(z=>setTimeout(z,700));r=await api('/api/wifi/scan')}
+    const seen=new Set(),nets=(r.networks||[]).sort((x,y)=>y.rssi-x.rssi).filter(n=>n.ssid&&!seen.has(n.ssid)&&seen.add(n.ssid));
+    $('#nets').replaceChildren(...nets.map(n=>h('button',{on:{click:ev=>{ev.preventDefault();cfg.wifi.ssid=n.ssid;$('[data-k="wifi.ssid"]').value=n.ssid;markDirty()}}},n.ssid+' '+n.rssi+(n.secure?'':' open'))));
+    toast(nets.length+' networks found')}catch(err){toast(err.message,1)}
+  b.disabled=false;b.textContent='Scan'}
+
+// ---------- system ----------
+function setupButtons(){
+  $('#scan').onclick=scan;
+  $('#pnmtHb').onclick=act(()=>post('/api/pnmt?action=heartbeat'),'Heartbeat sent');
+  $('#pnmtRc').onclick=async()=>{if(confirm('Start the PNMT frame counter at 1 again? Only right after resetting the node counter in the PNMT admin.'))await act(()=>post('/api/pnmt?action=reset-counter'),'Frame counter reset')()};
+  $('#identBtn').onclick=act(()=>post('/api/identify'),'LED blinks for 10 s');
+  $('#apBtn').onclick=async()=>{if(confirm('Open the setup access point for 5 minutes?'))await act(()=>post('/api/setup-ap'),'Setup AP open')()};
+  $('#rebootBtn').onclick=async()=>{if(confirm('Reboot the device?'))await act(()=>post('/api/reboot'),'Rebooting...')()};
+  $('#resetBtn').onclick=async()=>{if(confirm('Reset ALL settings to factory defaults and reboot?'))await act(()=>post('/api/factory-reset'),'Factory reset, rebooting...')()};
+  $('#otaFile').onchange=e=>$('#otaBtn').disabled=!e.target.files.length;
+  $('#otaBtn').onclick=()=>{const f=$('#otaFile').files[0];if(!f)return;const fd=new FormData();fd.append('firmware',f,f.name);
+    const x=new XMLHttpRequest(),pr=$('#otaProg');pr.hidden=false;pr.value=0;$('#otaBtn').disabled=true;
+    x.upload.onprogress=e=>{if(e.lengthComputable)pr.value=e.loaded/e.total*100};
+    x.onload=()=>{if(x.status===200){toast('Update installed, rebooting...');setTimeout(()=>location.reload(),15000)}else{let m=x.statusText;try{m=JSON.parse(x.responseText).error}catch(e){}toast('Update failed: '+m,1);$('#otaBtn').disabled=false}};
+    x.onerror=()=>{toast('Upload failed',1);$('#otaBtn').disabled=false};x.open('POST','/api/ota');x.send(fd)};
+  $('#exportBtn').onclick=()=>{if(saved)h('a',{href:URL.createObjectURL(new Blob([JSON.stringify(saved,null,2)],{type:'application/json'})),download:saved.wifi.hostname+'-config.json'}).click()};
+  $('#importFile').onchange=async e=>{const f=e.target.files[0];if(!f)return;
+    try{const j=JSON.parse(await f.text());if(confirm('Import and apply this configuration?')){await put(j);toast('Configuration imported');await loadConfig()}}catch(err){toast('Import failed: '+err.message+(err.field?' ('+err.field+')':''),1)}e.target.value=''};
+  $('#save').onclick=save;$('#discard').onclick=()=>{cfg=clone(saved);renderAll()};
+}
+
+// ---------- config ----------
+function renderAll(){clearDirty();renderChannels();hwUi();pnmtUi();mqttUi()}
+async function loadConfig(){cfg=await api('/api/config');saved=clone(cfg);renderAll()}
+function showField(f){const e=$$('[data-k]').find(x=>x.dataset.k===f)||$$('[data-k]').find(x=>x.dataset.k.startsWith(f+'.'));
+  if(!e)return;showTab(e.closest('section').id.slice(2));e.classList.add('bad');e.scrollIntoView({block:'center'});e.focus()}
+async function save(){
+  const err=pnmtProblem();if(err){showTab('network');pnmtUi();toast(err,1);return}
+  $('#save').disabled=true;$('#saveErr').textContent='';
+  try{const r=await put(cfg);toast(r.restart?'Saved, restarting for the board settings...':'Saved and applied');if(r.restart)setTimeout(()=>location.reload(),8000);else{await loadConfig();setTimeout(loadStatus,1500)}}
+  catch(e){$('#saveErr').textContent=e.message+(e.field?' ('+e.field+')':'');toast('Save failed: '+e.message,1);if(e.field)showField(e.field)}
+  $('#save').disabled=false}
+
+async function init(){
+  TABS.forEach(([id,l])=>$('#nav').append(h('button',{'data-t':id,on:{click:()=>showTab(id)}},l)));setupButtons();
+  const t=location.hash.slice(1);showTab(TABS.some(x=>x[0]===t)?t:'status');
+  try{await loadConfig()}catch(e){toast('Cannot load config: '+e.message,1)}
+  if(tab!=='status')loadStatus();
+  setInterval(()=>{if(!document.hidden&&tab==='status')loadStatus()},2000);
+}
+init();
+</script>
+</body>
+</html>

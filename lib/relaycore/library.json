@@ -1,0 +1,7 @@
+{
+  "name": "relaycore",
+  "version": "1.0.0",
+  "description": "Platform-independent relay state machine (pulse, auto-off, max on-time, failsafe) and helpers",
+  "frameworks": "*",
+  "platforms": "*"
+}
